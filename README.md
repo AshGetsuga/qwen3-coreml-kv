@@ -10,6 +10,21 @@ qwen3.py / qwen_safe.py ──trace──▶ Core ML prefill (T = 1…2048)  ─
 utils.Cache: 4 sink tokens + a 512-token sliding window K/V ───────┘   then one decode step per token
 ```
 
+This is the second step of a pipeline I first built on a small Shakespeare-trained GPT (MLX → PyTorch → Core ML,
+[mlx-coreml-inference](https://github.com/AshGetsuga/mlx-coreml-inference)), applied here to a real open-weights LLM.
+
+## How parity is measured
+
+- **Reference:** the PyTorch fp32 model (CPU) greedy-decodes a chat prompt. Its token sequence is the input for every
+  other model.
+- **Teacher forcing:** every model predicts each position from the *same* reference prefix. One early token flip can't
+  cascade, so we compare the predicted distribution at every position, not just whether the greedy text matches.
+- **Metrics:** mean / max / RMSE of the absolute logit difference, and top-token (argmax) agreement. Greedy tokens are
+  compared too.
+- **Criterion for fp16:** Core ML fp16 should be about as far from fp32 as PyTorch fp16 is. **It isn't yet.** Its mean
+  error is about 4× PyTorch fp16's with the KV cache, and about 8× without it. The top token still agrees at every
+  position. A layer-by-layer comparison is the next step to find where the error comes from.
+
 ## Results (Apple M4 Pro, macOS 26.7.3, coremltools 9.0, torch 2.11)
 
 **Parity.** All models were teacher-forced on the PyTorch fp32 sequence (64 generated tokens, chat prompt), so every
@@ -70,9 +85,45 @@ context grows: about 14× at ~900 tokens.
    The hardware-compile cache is keyed by that path, so it never hits, and adds about 1.4 GB per load. A compiled model at
    a fixed path loads in 65 ms instead of 14.6 s (`export/compile_coreml.py`).
 
-**Open:** each decode step takes ~38 ms in Python against a 17.9 ms Neural Engine pass, because the 512-token K/V is
-copied in and out every step. A stateful Core ML model (`ct.StateType`) should remove that. Also open: prefill on the
-Neural Engine (fixed-size chunks), and int8/int4 weights (decode is memory-bandwidth-bound).
+## Next
+
+- **Remove the per-step K/V copies.** Each decode step takes ~38 ms in Python against a 17.9 ms Neural Engine pass,
+  because the 512-token K/V is copied in and out every step. A stateful Core ML model (`ct.StateType`) should fix that.
+- **Prefill on the Neural Engine.** Prefill is compute-bound, which suits the Neural Engine, but it needs a fixed shape
+  (fixed-size chunks).
+- **int8 / int4 weights.** At batch 1, decode is memory-bandwidth-bound, so fewer weight bytes should mean faster tokens.
+- **Track down the extra fp16 error** in Core ML, layer by layer.
+- **Larger Qwen3 models** (1.7B first). The model code reads its configuration from `config.json`.
+- **Speculative decoding:** the 0.6B model drafts on the Neural Engine and a larger Qwen3 verifies. That needs a third
+  export, a verify model that scores k draft tokens in one pass.
+- **A native Swift app** that runs the compiled models (in progress).
+
+## Design notes
+
+- **Why two models.** Prefill takes T tokens and no cache; decode takes 1 token plus the cache. A traced graph has
+  exactly one input signature, so each stage is its own model. Prompt length is flexible through a `RangeDim` on
+  prefill (1–2048 tokens).
+- **Without a cache, generating each token *is* a prefill** over the whole context so far. Its cost grows with the
+  context, while a KV decode step costs the same at every position.
+- **Why 4 sinks and a 512 window.** StreamingLLM found about 4 sink tokens to be enough. With a chat template, those
+  are always template tokens. A 512-token K/V is about 57 MB in fp16 (28 layers × 8 KV heads × 128 dims × 2 bytes ×
+  2, per token: 112 KB). That's about 5% on top of the ~1.2 GB of weights each decode step reads. Prompts can be up to
+  2048 tokens (`config.CONTEXT_LEN`); decode always attends to 4 + 508 of them.
+- **A fixed window means fixed cost, not lower cost.** The cache is padded to 512 with masked slots, so the 30th token
+  costs the same as the 500th. Anything older than 512 tokens is gone, apart from the sinks.
+- **RoPE is applied before caching**, so positions are absolute. Long sessions are bounded by the positions the model
+  was trained on (`max_position_embeddings` = 40960), not by the window.
+- **The sinks and window are class attributes** (`Cache.SINK`, `Cache.WINDOW_SIZE`). Changing the window changes the
+  decode model's input shapes, so re-export decode afterwards.
+
+## Practical notes
+
+- **Keep one Core ML model in memory at a time in Python.** Holding the prefill and decode models together has
+  segfaulted. `infer.CoreMLStep` loads a stage on first use and releases the other.
+- **The hardware-compile cache is per process name, machine and OS version**, under `~/Library/Caches/<process>/`.
+  The first load of a compiled model on a new machine still takes ~15 s.
+- **Check where the model actually runs with Instruments** (the Core ML template plus the Neural Engine instrument),
+  not just with the compute plan. Count the Neural Engine inference events and the CPU time spent in `libBNNS`.
 
 ## Run it
 
