@@ -1,0 +1,19 @@
+# macOS / Python
+.DS_Store
+__pycache__/
+*.pyc
+
+# Model weights (download from huggingface.co/Qwen/Qwen3-0.6B into weights/qwen3-0.6b/)
+weights/
+
+# Exported + compiled Core ML models (1–2.4 GB each; regenerate with export.export_coreml / export.compile_coreml)
+*.mlpackage
+*.mlmodelc
+export/logs/
+
+# Parity arrays (large; regenerate with parity/) and run logs
+results/parity/
+*.log
+
+# Xcode Core ML performance reports
+*.mlperf/

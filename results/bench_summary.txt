@@ -1,0 +1,25 @@
+
+Qwen3-0.6B: no-cache = prefill over the prompt; -kv = one decode step  (ms, fastest first)
+══════════════════════════════════════════════════════════════════════════════════════════
+framework   precision  device / units   mean    p50     p90    std  speedup vs torch CPU fp32
+──────────  ─────────  ──────────────  ─────  ─────  ──────  ─────  ─────────────────────────
+coreml      fp16       CPU_AND_GPU     16.85  16.55   17.69   0.54                      5.69x
+coreml      fp16       ALL             17.61  17.63   17.78   0.26                      5.45x
+coreml      fp32       ALL             18.46  18.47   18.56   0.10                      5.20x
+coreml      fp32       CPU_AND_GPU     18.49  18.49   18.60   0.12                      5.19x
+coreml      fp16       CPU_ONLY        29.14  29.02   29.69   0.49                      3.29x
+coreml      fp16       CPU_AND_NE      29.35  29.34   29.89   0.42                      3.27x
+coreml-kv   fp32       CPU_AND_GPU     32.62  32.13   34.18   0.92                      2.94x
+coreml-kv   fp16       ALL             33.03  32.98   33.95   0.69                      2.90x
+coreml-kv   fp32       ALL             33.23  33.35   34.86   1.06                      2.89x
+coreml-kv   fp16       CPU_AND_GPU     33.79  33.58   34.65   0.71                      2.84x
+coreml-kv   fp16       CPU_ONLY        34.89  34.54   35.80   1.52                      2.75x
+coreml-kv   fp16       CPU_AND_NE      40.19  40.18   40.59   0.47                      2.39x
+coreml-kv   fp32       CPU_ONLY        42.17  42.13   43.29   0.95                      2.27x
+pytorch-kv  fp16       mps             42.46  42.51   43.69   0.97                      2.26x
+pytorch-kv  fp32       mps             43.48  43.36   44.17   0.61                      2.21x
+pytorch-kv  fp32       cpu             44.29  43.37   47.73   2.95                      2.17x
+pytorch     fp32       mps             51.01  38.93   85.57  24.18                      1.88x
+coreml      fp32       CPU_ONLY        56.44  55.91   57.88   1.48                      1.70x
+pytorch     fp16       mps             93.41  99.28  102.94  14.35                      1.03x
+pytorch     fp32       cpu             95.91  94.70  103.51   5.76                      1.00x

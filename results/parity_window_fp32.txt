@@ -1,0 +1,8 @@
+Sliding-window parity (fp32): prompt 874 tokens > window 512 (sink 4), up to 128 new tokens
+Decode attends to prompt tokens 0..3 + the last 508 tokens: prompt tokens 4..365 are evicted before the first decode step
+
+torch-kv (cpu) vs coreml-kv (ALL)
+greedy tokens : identical (110 generated tokens)
+logits        : |diff| mean 5.718e-06 · max 1.123e-04 (position 0) · RMSE 7.622e-06
+                argmax agreement 100.0% (110/110)
+                max |diff| by quarter of the generation: 1.12e-04 · 7.15e-05 · 4.39e-05 · 6.77e-05 · 3.48e-05

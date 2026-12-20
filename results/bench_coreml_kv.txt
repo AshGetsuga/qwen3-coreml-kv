@@ -1,0 +1,29 @@
+Machine       : Apple M4 Pro  (macOS 26.7.3, coremltools 9.0)
+Input         : 1 token per decode step after prefilling 21 prompt tokens (KV cache)
+Iterations    : 600 timed  (+10 warmup)
+Timestamp     : 2026-12-20T10:38:43
+
+fp16  —  Qwen3:0.6b_fp16_decode  (latency in ms)
+════════════════════════════════════════════════
+units         mean   std    min    p50    p90    p99    max   load  time / CPU           
+───────────  ─────  ────  ─────  ─────  ─────  ─────  ─────  ─────  ──────────  ─────────
+ALL          33.03  0.69  31.52  32.98  33.95  34.89  37.18   4208       0.95x  ← fastest
+CPU_ONLY     34.89  1.52  33.34  34.54  35.80  42.41  43.90   1585       1.00x           
+CPU_AND_GPU  33.79  0.71  32.20  33.58  34.65  36.62  37.25   2024       0.97x           
+CPU_AND_NE   40.19  0.47  39.18  40.18  40.59  41.95  42.41  16231       1.15x           
+
+fp32  —  Qwen3:0.6b_fp32_decode  (latency in ms)
+════════════════════════════════════════════════
+units         mean   std    min    p50    p90    p99    max   load  time / CPU           
+───────────  ─────  ────  ─────  ─────  ─────  ─────  ─────  ─────  ──────────  ─────────
+ALL          33.23  1.06  31.64  33.35  34.86  35.76  36.43   9088       0.79x           
+CPU_ONLY     42.17  0.95  39.55  42.13  43.29  44.68  45.18  10720       1.00x           
+CPU_AND_GPU  32.62  0.92  31.53  32.13  34.18  34.81  34.93   6596       0.77x  ← fastest
+
+fp16 vs fp32  (mean ms, same compute units)
+═══════════════════════════════════════════
+units         fp16   fp32  fp32 / fp16
+───────────  ─────  ─────  ───────────
+ALL          33.03  33.23        1.01x
+CPU_ONLY     34.89  42.17        1.21x
+CPU_AND_GPU  33.79  32.62        0.97x

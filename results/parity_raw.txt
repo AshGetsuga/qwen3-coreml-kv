@@ -1,0 +1,142 @@
+Prompt 'Write a python function to multiply 2 floats' (chat template, 21 tokens) · 64 reference tokens · teacher-forced on torch_fp32
+
+torch_fp32 vs torch_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.247e-03 · std 6.606e-03 · max 8.202e-02 · RMSE 1.057e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp32 vs torch-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.196e-06 · std 6.584e-06 · max 8.726e-05 · RMSE 1.051e-05
+           argmax agreement 100.0% (64/64)
+
+torch_fp32 vs torch-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 7.932e-03 · std 6.372e-03 · max 8.004e-02 · RMSE 1.017e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp32 vs coreml_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.328e-06 · std 7.417e-06 · max 1.028e-04 · RMSE 1.115e-05
+           argmax agreement 100.0% (64/64)
+
+torch_fp32 vs coreml_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.724e-02 · std 5.439e-02 · max 6.385e-01 · RMSE 8.649e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp32 vs coreml-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 9.200e-06 · std 7.401e-06 · max 1.011e-04 · RMSE 1.181e-05
+           argmax agreement 100.0% (64/64)
+
+torch_fp32 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 3.480e-02 · std 3.234e-02 · max 5.221e-01 · RMSE 4.751e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp16 vs torch-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.247e-03 · std 6.606e-03 · max 8.208e-02 · RMSE 1.057e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp16 vs torch-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.902e-03 · std 7.506e-03 · max 9.766e-02 · RMSE 1.164e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp16 vs coreml_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.247e-03 · std 6.606e-03 · max 8.205e-02 · RMSE 1.057e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp16 vs coreml_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.795e-02 · std 5.531e-02 · max 6.250e-01 · RMSE 8.761e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp16 vs coreml-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.247e-03 · std 6.605e-03 · max 8.210e-02 · RMSE 1.057e-02
+           argmax agreement 100.0% (64/64)
+
+torch_fp16 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 3.604e-02 · std 3.321e-02 · max 5.303e-01 · RMSE 4.901e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp32 vs torch-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 7.932e-03 · std 6.372e-03 · max 8.007e-02 · RMSE 1.017e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp32 vs coreml_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.947e-06 · std 8.090e-06 · max 1.274e-04 · RMSE 1.206e-05
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp32 vs coreml_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.724e-02 · std 5.439e-02 · max 6.385e-01 · RMSE 8.649e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp32 vs coreml-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 4.634e-06 · std 4.465e-06 · max 7.343e-05 · RMSE 6.435e-06
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp32 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 3.480e-02 · std 3.234e-02 · max 5.221e-01 · RMSE 4.751e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp16 vs coreml_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 7.933e-03 · std 6.372e-03 · max 8.005e-02 · RMSE 1.018e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp16 vs coreml_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.680e-02 · std 5.445e-02 · max 6.250e-01 · RMSE 8.618e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp16 vs coreml-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 7.932e-03 · std 6.372e-03 · max 8.008e-02 · RMSE 1.017e-02
+           argmax agreement 100.0% (64/64)
+
+torch-kv_fp16 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 3.561e-02 · std 3.302e-02 · max 5.303e-01 · RMSE 4.856e-02
+           argmax agreement 100.0% (64/64)
+
+coreml_fp32 vs coreml_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.724e-02 · std 5.439e-02 · max 6.385e-01 · RMSE 8.649e-02
+           argmax agreement 100.0% (64/64)
+
+coreml_fp32 vs coreml-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 8.543e-06 · std 7.272e-06 · max 9.012e-05 · RMSE 1.122e-05
+           argmax agreement 100.0% (64/64)
+
+coreml_fp32 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 3.480e-02 · std 3.234e-02 · max 5.221e-01 · RMSE 4.751e-02
+           argmax agreement 100.0% (64/64)
+
+coreml_fp16 vs coreml-kv_fp32
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.724e-02 · std 5.439e-02 · max 6.385e-01 · RMSE 8.649e-02
+           argmax agreement 100.0% (64/64)
+
+coreml_fp16 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 6.643e-02 · std 5.482e-02 · max 6.953e-01 · RMSE 8.613e-02
+           argmax agreement 100.0% (64/64)
+
+coreml-kv_fp32 vs coreml-kv_fp16
+  tokens : identical (64 generated tokens)
+  logits : |diff| mean 3.480e-02 · std 3.234e-02 · max 5.221e-01 · RMSE 4.751e-02
+           argmax agreement 100.0% (64/64)
+

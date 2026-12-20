@@ -1,0 +1,8 @@
+Sliding-window parity (fp16): prompt 874 tokens > window 512 (sink 4), up to 128 new tokens
+Decode attends to prompt tokens 0..3 + the last 508 tokens: prompt tokens 4..365 are evicted before the first decode step
+
+torch-kv (mps) vs coreml-kv (CPU_AND_NE)
+greedy tokens : first divergence at generated token 47 (PyTorch 112 tokens, Core ML 88)
+logits        : |diff| mean 4.774e-02 · max 7.100e-01 (position 24) · RMSE 6.418e-02
+                argmax agreement 99.1% (111/112)
+                max |diff| by quarter of the generation: 7.10e-01 · 4.08e-01 · 6.48e-01 · 4.92e-01
