@@ -1,12 +1,13 @@
 Machine       : Apple M4 Pro  (macOS 26.7.3, torch 2.11.0)
 Input         : prefill over the 21-token prompt (no KV cache)
 Iterations    : 100 timed  (+10 warmup)
-Timestamp     : 2026-12-20T10:59:21
+Timestamp     : 2026-12-22T20:35:34
+Columns       : full = whole Python call (cache bookkeeping + conversions + forward); model = forward pass alone; overhead = full mean - model mean
 
-PyTorch  —  Qwen3-0.6B  (latency in ms)
-═══════════════════════════════════════
-device  precision   mean    std    min    p50     p90     p99     max  load  time / CPU fp32           
-──────  ─────────  ─────  ─────  ─────  ─────  ──────  ──────  ──────  ────  ───────────────  ─────────
-cpu     fp32       95.91   5.76  87.85  94.70  103.51  106.71  107.84  2452            1.00x           
-mps     fp32       51.01  24.18  31.64  38.93   85.57  121.57  122.34   497            0.53x  ← fastest
-mps     fp16       93.41  14.35  41.19  99.28  102.94  105.34  105.48   426            0.97x           
+PyTorch  —  Qwen3-0.6B  (latency in ms; ratio and fastest use model mean)
+═════════════════════════════════════════════════════════════════════════
+device  precision  full mean  full min  full p50  full p90  full std  model mean  model min  model p50  model p90  model std  overhead  load  model / CPU fp32           
+──────  ─────────  ─────────  ────────  ────────  ────────  ────────  ──────────  ─────────  ─────────  ─────────  ─────────  ────────  ────  ────────────────  ─────────
+cpu     fp32           92.68     83.88     94.55     98.24      4.80       92.51      83.69      94.37      97.93       4.70      0.17  2464             1.00x           
+mps     fp32           52.48     33.30     43.70     82.65     19.38       52.04      33.10      43.12      82.42      19.36      0.45   482             0.56x  ← fastest
+mps     fp16           94.94     34.44    101.09    105.25     17.55       94.49      34.22     100.70     104.78      17.48      0.44   433             1.02x           

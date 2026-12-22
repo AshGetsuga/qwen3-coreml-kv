@@ -1,25 +1,25 @@
 
-Qwen3-0.6B: no-cache = prefill over the prompt; -kv = one decode step  (ms, fastest first)
-══════════════════════════════════════════════════════════════════════════════════════════
-framework   precision  device / units   mean    p50     p90    std  speedup vs torch CPU fp32
-──────────  ─────────  ──────────────  ─────  ─────  ──────  ─────  ─────────────────────────
-coreml      fp16       CPU_AND_GPU     16.85  16.55   17.69   0.54                      5.69x
-coreml      fp16       ALL             17.61  17.63   17.78   0.26                      5.45x
-coreml      fp32       ALL             18.46  18.47   18.56   0.10                      5.20x
-coreml      fp32       CPU_AND_GPU     18.49  18.49   18.60   0.12                      5.19x
-coreml      fp16       CPU_ONLY        29.14  29.02   29.69   0.49                      3.29x
-coreml      fp16       CPU_AND_NE      29.35  29.34   29.89   0.42                      3.27x
-coreml-kv   fp32       CPU_AND_GPU     32.62  32.13   34.18   0.92                      2.94x
-coreml-kv   fp16       ALL             33.03  32.98   33.95   0.69                      2.90x
-coreml-kv   fp32       ALL             33.23  33.35   34.86   1.06                      2.89x
-coreml-kv   fp16       CPU_AND_GPU     33.79  33.58   34.65   0.71                      2.84x
-coreml-kv   fp16       CPU_ONLY        34.89  34.54   35.80   1.52                      2.75x
-coreml-kv   fp16       CPU_AND_NE      40.19  40.18   40.59   0.47                      2.39x
-coreml-kv   fp32       CPU_ONLY        42.17  42.13   43.29   0.95                      2.27x
-pytorch-kv  fp16       mps             42.46  42.51   43.69   0.97                      2.26x
-pytorch-kv  fp32       mps             43.48  43.36   44.17   0.61                      2.21x
-pytorch-kv  fp32       cpu             44.29  43.37   47.73   2.95                      2.17x
-pytorch     fp32       mps             51.01  38.93   85.57  24.18                      1.88x
-coreml      fp32       CPU_ONLY        56.44  55.91   57.88   1.48                      1.70x
-pytorch     fp16       mps             93.41  99.28  102.94  14.35                      1.03x
-pytorch     fp32       cpu             95.91  94.70  103.51   5.76                      1.00x
+Qwen3-0.6B: no-cache = prefill over the prompt; -kv = one decode step  (model-only ms, fastest first)
+═════════════════════════════════════════════════════════════════════════════════════════════════════
+framework   precision  device / units  model mean  model min  model p50  model p90  model std  full mean  overhead  speedup vs torch CPU fp32 (model)
+──────────  ─────────  ──────────────  ──────────  ─────────  ─────────  ─────────  ─────────  ─────────  ────────  ─────────────────────────────────
+coreml      fp16       CPU_AND_GPU          16.54      15.92      16.32      17.31       0.52      16.95      0.41                              5.59x
+coreml      fp16       ALL                  17.07      16.02      17.09      17.45       0.29      17.68      0.61                              5.42x
+coreml      fp32       ALL                  18.48      18.09      18.48      18.60       0.13      18.88      0.40                              5.01x
+coreml      fp32       CPU_AND_GPU          18.51      18.14      18.52      18.62       0.11      18.94      0.42                              5.00x
+coreml-kv   fp32       ALL                  19.87      19.51      19.87      20.08       0.18      34.11     14.24                              4.65x
+coreml-kv   fp32       CPU_AND_GPU          20.27      19.67      20.26      20.43       0.18      36.07     15.80                              4.56x
+coreml-kv   fp16       ALL                  25.68      24.42      25.62      26.16       0.36      31.83      6.14                              3.60x
+coreml-kv   fp16       CPU_ONLY             27.40      26.46      27.29      28.36       0.65      32.74      5.34                              3.38x
+coreml-kv   fp16       CPU_AND_GPU          27.50      25.29      26.57      30.57       1.92      34.28      6.78                              3.36x
+coreml      fp16       CPU_ONLY             27.63      26.99      27.59      28.18       0.38      28.35      0.73                              3.35x
+coreml      fp16       CPU_AND_NE           28.03      27.42      27.96      28.50       0.33      28.99      0.96                              3.30x
+coreml-kv   fp32       CPU_ONLY             32.94      29.67      32.94      33.98       0.84      45.80     12.86                              2.81x
+coreml-kv   fp16       CPU_AND_NE           35.63      33.29      34.58      38.30       1.80      42.51      6.88                              2.60x
+pytorch-kv  fp16       mps                  43.09      41.61      42.75      44.46       0.82      43.64      0.55                              2.15x
+pytorch-kv  fp32       mps                  44.10      42.97      43.87      45.40       0.71      44.67      0.56                              2.10x
+pytorch-kv  fp32       cpu                  44.14      38.87      44.19      47.54       2.56      48.90      4.76                              2.10x
+pytorch     fp32       mps                  52.04      33.10      43.12      82.42      19.36      52.48      0.45                              1.78x
+coreml      fp32       CPU_ONLY             54.60      54.00      54.58      54.83       0.31      55.24      0.64                              1.69x
+pytorch     fp32       cpu                  92.51      83.69      94.37      97.93       4.70      92.68      0.17                              1.00x
+pytorch     fp16       mps                  94.49      34.22     100.70     104.78      17.48      94.94      0.44                              0.98x

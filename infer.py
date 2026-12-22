@@ -20,12 +20,25 @@ NP_DTYPES = {torch.float16: np.float16, torch.float32: np.float32}
 
 
 # ── One model call ────────────────────────────────────────────────────────────
-def torch_step(model):
-    def step(x, k, v, cos, sin, mask, decode):
+class TorchStep:
+    '''model_ms = the last call's forward pass alone (MPS synchronized before the clock stops): no input building,
+    no logits copy to NumPy.'''
+    def __init__(self, model):
+        self.model, self.model_ms = model, None
+        self.device = next(model.parameters()).device
+
+    def __call__(self, x, k, v, cos, sin, mask, decode):
         with torch.no_grad():
-            logits, k, v = model(x, k, v, cos, sin, mask)
-        return logits[0].float().cpu().numpy(), k, v   # .cpu() also waits for MPS
-    return step
+            t0 = time.perf_counter()
+            logits, k, v = self.model(x, k, v, cos, sin, mask)
+            if self.device.type == "mps":
+                torch.mps.synchronize()   # MPS dispatches async: wait for the GPU before stopping the clock
+            self.model_ms = (time.perf_counter() - t0) * 1000
+        return logits[0].float().cpu().numpy(), k, v
+
+
+def torch_step(model):
+    return TorchStep(model)
 
 
 class CoreMLStep:
@@ -35,6 +48,7 @@ class CoreMLStep:
     def __init__(self, paths, units, dtype):
         self.paths, self.units, self.dtype, self.fdt = paths, units, dtype, NP_DTYPES[dtype]
         self.stage, self.model, self.load_ms = None, None, []
+        self.model_ms = None   # the last call's predict() alone (Core ML's own input/output copies included, our NumPy conversions not)
 
     def release(self):
         self.stage, self.model = None, None
@@ -58,7 +72,10 @@ class CoreMLStep:
         feed = {"token_ids": x.cpu().numpy().astype(np.int32)}
         feed.update({name: t.cpu().numpy().astype(self.fdt) for name, t in
                      zip(("k_cache", "v_cache", "cos", "sin", "mask"), (k, v, cos, sin, mask))})
-        out = self.load("decode" if decode else "prefill").predict(feed)
+        model = self.load("decode" if decode else "prefill")
+        t0 = time.perf_counter()
+        out = model.predict(feed)
+        self.model_ms = (time.perf_counter() - t0) * 1000
         return (out["logits"][0].astype(np.float32),
                 torch.from_numpy(out["k_cache_out"]).to(self.dtype), torch.from_numpy(out["v_cache_out"]).to(self.dtype))
 
@@ -82,7 +99,7 @@ class Prefill:
 
 
 class Runner:
-    '''Greedy decoding / teacher forcing / one timed call, with the KV cache on or off. `step`: see torch_step / CoreMLStep.'''
+    '''Greedy decoding / teacher forcing / one timed call, with the KV cache on or off. `step`: see TorchStep / CoreMLStep.'''
     def __init__(self, step, kv, cfg, dtype, device):
         self.step, self.kv, self.cfg, self.dtype, self.device = step, kv, cfg, dtype, device
         self.prefill = Prefill(cfg, dtype, device)
@@ -127,7 +144,10 @@ class Runner:
 
     def timed_calls(self, prompt, warmup, iters, clock):
         '''KV off: each call is a prefill over the whole prompt. KV on: the prompt is prefilled once (untimed), then
-        each call is ONE decode step + its Cache update, so positions advance prompt_len, prompt_len + 1, ... Returns times in ms.'''
+        each call is ONE decode step + its Cache update, so positions advance prompt_len, prompt_len + 1, ...
+        Returns (full_ms, model_ms):
+            full_ms : the whole call (KV on: Cache.get + input conversion + model + output conversion + Cache.update)
+            model_ms: the model call alone, as the step measured it (step.model_ms)'''
         if self.kv:
             cache = self.new_cache(prompt)
             assert cache.prompt_len + 1 + warmup + iters < config.CONTEXT_LEN, "warmup + iters run past CONTEXT_LEN"
@@ -144,9 +164,10 @@ class Runner:
 
         for _ in range(warmup):
             call()
-        times = []
+        full, model = [], []
         for _ in range(iters):
             t0 = clock()
             call()
-            times.append((clock() - t0) * 1000)
-        return np.array(times)
+            full.append((clock() - t0) * 1000)
+            model.append(self.step.model_ms)
+        return np.array(full), np.array(model)

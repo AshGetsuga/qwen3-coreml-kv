@@ -1,29 +1,30 @@
 Machine       : Apple M4 Pro  (macOS 26.7.3, coremltools 9.0)
 Input         : 1 token per decode step after prefilling 21 prompt tokens (KV cache)
 Iterations    : 600 timed  (+10 warmup)
-Timestamp     : 2026-12-20T10:38:43
+Timestamp     : 2026-12-22T20:30:02
+Columns       : full = whole Python call (cache bookkeeping + conversions + predict); model = predict() alone; overhead = full mean - model mean
 
-fp16  —  Qwen3:0.6b_fp16_decode  (latency in ms)
-════════════════════════════════════════════════
-units         mean   std    min    p50    p90    p99    max   load  time / CPU           
-───────────  ─────  ────  ─────  ─────  ─────  ─────  ─────  ─────  ──────────  ─────────
-ALL          33.03  0.69  31.52  32.98  33.95  34.89  37.18   4208       0.95x  ← fastest
-CPU_ONLY     34.89  1.52  33.34  34.54  35.80  42.41  43.90   1585       1.00x           
-CPU_AND_GPU  33.79  0.71  32.20  33.58  34.65  36.62  37.25   2024       0.97x           
-CPU_AND_NE   40.19  0.47  39.18  40.18  40.59  41.95  42.41  16231       1.15x           
+fp16  —  Qwen3:0.6b_fp16_decode  (latency in ms; ratio and fastest use model mean)
+══════════════════════════════════════════════════════════════════════════════════
+units        full mean  full min  full p50  full p90  full std  model mean  model min  model p50  model p90  model std  overhead  load  model / CPU           
+───────────  ─────────  ────────  ────────  ────────  ────────  ──────────  ─────────  ─────────  ─────────  ─────────  ────────  ────  ───────────  ─────────
+ALL              31.83     29.64     31.68     32.59      0.53       25.68      24.42      25.62      26.16       0.36      6.14   201        0.94x  ← fastest
+CPU_ONLY         32.74     31.45     32.50     34.06      0.91       27.40      26.46      27.29      28.36       0.65      5.34    70        1.00x           
+CPU_AND_GPU      34.28     30.70     32.89     38.85      2.88       27.50      25.29      26.57      30.57       1.92      6.78  2093        1.00x           
+CPU_AND_NE       42.51     38.93     40.92     46.33      2.71       35.63      33.29      34.58      38.30       1.80      6.88   347        1.30x           
 
-fp32  —  Qwen3:0.6b_fp32_decode  (latency in ms)
-════════════════════════════════════════════════
-units         mean   std    min    p50    p90    p99    max   load  time / CPU           
-───────────  ─────  ────  ─────  ─────  ─────  ─────  ─────  ─────  ──────────  ─────────
-ALL          33.23  1.06  31.64  33.35  34.86  35.76  36.43   9088       0.79x           
-CPU_ONLY     42.17  0.95  39.55  42.13  43.29  44.68  45.18  10720       1.00x           
-CPU_AND_GPU  32.62  0.92  31.53  32.13  34.18  34.81  34.93   6596       0.77x  ← fastest
+fp32  —  Qwen3:0.6b_fp32_decode  (latency in ms; ratio and fastest use model mean)
+══════════════════════════════════════════════════════════════════════════════════
+units        full mean  full min  full p50  full p90  full std  model mean  model min  model p50  model p90  model std  overhead  load  model / CPU           
+───────────  ─────────  ────────  ────────  ────────  ────────  ──────────  ─────────  ─────────  ─────────  ─────────  ────────  ────  ───────────  ─────────
+ALL              34.11     29.88     33.14     38.05      2.72       19.87      19.51      19.87      20.08       0.18     14.24  3965        0.60x  ← fastest
+CPU_ONLY         45.80     40.33     44.73     50.16      3.24       32.94      29.67      32.94      33.98       0.84     12.86    75        1.00x           
+CPU_AND_GPU      36.07     30.51     37.15     39.41      3.00       20.27      19.67      20.26      20.43       0.18     15.80  4425        0.62x           
 
-fp16 vs fp32  (mean ms, same compute units)
-═══════════════════════════════════════════
+fp16 vs fp32  (model-only mean ms, same compute units)
+══════════════════════════════════════════════════════
 units         fp16   fp32  fp32 / fp16
 ───────────  ─────  ─────  ───────────
-ALL          33.03  33.23        1.01x
-CPU_ONLY     34.89  42.17        1.21x
-CPU_AND_GPU  33.79  32.62        0.97x
+ALL          25.68  19.87        0.77x
+CPU_ONLY     27.40  32.94        1.20x
+CPU_AND_GPU  27.50  20.27        0.74x

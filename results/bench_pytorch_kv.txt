@@ -1,12 +1,13 @@
 Machine       : Apple M4 Pro  (macOS 26.7.3, torch 2.11.0)
 Input         : 1 token per decode step after prefilling 21 prompt tokens (KV cache)
 Iterations    : 600 timed  (+10 warmup)
-Timestamp     : 2026-12-20T10:43:11
+Timestamp     : 2026-12-22T20:33:18
+Columns       : full = whole Python call (cache bookkeeping + conversions + forward); model = forward pass alone; overhead = full mean - model mean
 
-PyTorch + KV cache (per decode step)  —  Qwen3-0.6B  (latency in ms)
-════════════════════════════════════════════════════════════════════
-device  precision   mean   std    min    p50    p90    p99    max  load  time / CPU fp32           
-──────  ─────────  ─────  ────  ─────  ─────  ─────  ─────  ─────  ────  ───────────────  ─────────
-cpu     fp32       44.29  2.95  39.81  43.37  47.73  48.95  50.41  2765            1.00x           
-mps     fp32       43.48  0.61  41.62  43.36  44.17  45.49  47.17   597            0.98x           
-mps     fp16       42.46  0.97  39.82  42.51  43.69  44.49  44.98   475            0.96x  ← fastest
+PyTorch + KV cache (per decode step)  —  Qwen3-0.6B  (latency in ms; ratio and fastest use model mean)
+══════════════════════════════════════════════════════════════════════════════════════════════════════
+device  precision  full mean  full min  full p50  full p90  full std  model mean  model min  model p50  model p90  model std  overhead  load  model / CPU fp32           
+──────  ─────────  ─────────  ────────  ────────  ────────  ────────  ──────────  ─────────  ─────────  ─────────  ─────────  ────────  ────  ────────────────  ─────────
+cpu     fp32           48.90     42.40     49.24     53.24      3.41       44.14      38.87      44.19      47.54       2.56      4.76  2447             1.00x           
+mps     fp32           44.67     43.34     44.40     45.99      0.75       44.10      42.97      43.87      45.40       0.71      0.56   549             1.00x           
+mps     fp16           43.64     42.00     43.33     45.00      0.85       43.09      41.61      42.75      44.46       0.82      0.55   448             0.98x  ← fastest

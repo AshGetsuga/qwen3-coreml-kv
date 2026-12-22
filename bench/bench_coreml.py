@@ -3,6 +3,8 @@
 Same work as the PyTorch benchmark (see infer.Runner.timed_calls):
     KV cache off: each timed call is the prefill package over the whole parity prompt, logits for the last position.
     KV cache on : the prompt is prefilled once (untimed); each timed call is ONE decode-package step + its Cache update.
+Each call is timed twice: 'full' = the whole Python call (Cache.get/update, NumPy conversions, predict) and
+'model' = predict() alone. 'model' is the inference number; 'overhead' = full - model is the Python harness's cost.
 Loads the compiled models in export/compiled/<package>.mlmodelc (python -m export.compile_coreml), not the .mlpackage:
 a package recompiles on every load, so 'load' would time a full compile instead of an app's cached load.
 Run (from repo root):  python -m bench.bench_coreml [--precision fp16 fp32] [--warmup 10] [--iters 100] [--kv-cache]
@@ -18,7 +20,7 @@ import coremltools as ct
 import torch
 
 import config
-from bench.common import STATS, machine_info, print_table, save, section, summarize
+from bench.common import MODEL_STATS, STATS, machine_info, print_table, save, section, timing_cells, timing_headers, timing_stats
 from infer import CoreMLStep, Runner
 from qwen3 import Qwen3Config
 from utils import chat_ids
@@ -33,7 +35,7 @@ COMPILED_DIR = config.ROOT / 'export' / 'compiled'
 
 
 def bench_one(paths, units, precision, kv, cfg, warmup, iters):
-    """Time `iters` calls after `warmup`. Returns (load_ms, times_ms); load_ms = load (incl. on-device compile) of the
+    """Time `iters` calls after `warmup`. Returns (load_ms, (full_ms, model_ms)); load_ms = load (incl. on-device compile) of the
     package being timed: prefill without KV, decode with KV (its prefill load happens in the untimed setup).
     model.predict() is synchronous: no extra sync needed."""
     # The Cache lives on the CPU: Core ML takes NumPy in and out
@@ -53,25 +55,28 @@ def report(records, meta):
         print(f"Input         : prefill over the {meta['prompt_len']}-token prompt (no KV cache)")
     print(f"Iterations    : {meta['iters']} timed  (+{meta['warmup']} warmup)")
     print(f"Timestamp     : {meta['timestamp']}")
+    print("Columns       : full = whole Python call (cache bookkeeping + conversions + predict); "
+          "model = predict() alone; overhead = full mean - model mean")
 
     for precision in dict.fromkeys(r['precision'] for r in records):
         rows = [r for r in records if r['precision'] == precision]
-        cpu = next((r['mean'] for r in rows if r['compute_units'] == 'CPU_ONLY'), None)
-        fastest = min(r['mean'] for r in rows)
+        cpu = next((r['model_mean'] for r in rows if r['compute_units'] == 'CPU_ONLY'), None)
+        fastest = min(r['model_mean'] for r in rows)
 
-        section(f"{precision}  —  {rows[0]['model']}  (latency in ms)")
+        section(f"{precision}  —  {rows[0]['model']}  (latency in ms; ratio and fastest use model mean)")
+        headers = ['units', *timing_headers(), 'load', 'model / CPU', '']
         print_table(
-            ['units', *STATS, 'load', 'time / CPU', ''],
-            [[r['compute_units'], *(f'{r[s]:.2f}' for s in STATS), f"{r['load_ms']:.0f}",
-              f"{r['mean'] / cpu:.2f}x" if cpu else '—',  # <1 = faster than CPU_ONLY
-              '← fastest' if r['mean'] == fastest else '']
+            headers,
+            [[r['compute_units'], *timing_cells(r), f"{r['load_ms']:.0f}",
+              f"{r['model_mean'] / cpu:.2f}x" if cpu else '—',  # <1 = faster than CPU_ONLY
+              '← fastest' if r['model_mean'] == fastest else '']
              for r in rows],
-            'l' + 'r' * (len(STATS) + 2) + 'l',
+            'l' + 'r' * (len(headers) - 2) + 'l',
         )
 
     if len({r['precision'] for r in records}) > 1:
-        section('fp16 vs fp32  (mean ms, same compute units)')
-        by_key = {(r['precision'], r['compute_units']): r['mean'] for r in records}
+        section('fp16 vs fp32  (model-only mean ms, same compute units)')
+        by_key = {(r['precision'], r['compute_units']): r['model_mean'] for r in records}
         shared = [u for u in dict.fromkeys(r['compute_units'] for r in records)
                   if ('fp16', u) in by_key and ('fp32', u) in by_key]
         print_table(
@@ -119,7 +124,7 @@ if __name__ == '__main__':
             print(f'  running {precision} / {units.name} …', flush=True)
             load_ms, times = bench_one(paths, units, precision, args.kv_cache, cfg, args.warmup, args.iters)
             records.append({'precision': precision, 'compute_units': units.name, 'model': paths['decode' if args.kv_cache else 'prefill'].stem,
-                            **{k: float(v) for k, v in summarize(times).items()}, 'load_ms': load_ms})
+                            **timing_stats(*times), 'load_ms': load_ms})
             raw_times.append(times)
 
     # Capture the report so the exact same text goes to the terminal and the .txt file
@@ -130,5 +135,5 @@ if __name__ == '__main__':
     print('\n' + text, end='')
 
     stem = save('bench_coreml_kv' if args.kv_cache else 'bench_coreml', records, raw_times, meta, text,
-                ['precision', 'compute_units', 'model', *STATS, 'load_ms'])
+                ['precision', 'compute_units', 'model', *STATS, *MODEL_STATS, 'overhead_mean', 'load_ms'])
     print(f'\nSaved → {stem.relative_to(config.ROOT)}.{{txt,csv,json}}')

@@ -2,6 +2,7 @@
 
 Run (after the benchmarks):  python -m bench.summary
 No-cache rows time a prefill over the whole prompt; -kv rows time ONE decode step against the cache.
+'model' columns = the model call alone (the inference number); 'full' = the whole Python call incl. cache bookkeeping.
 Outputs: results/bench_summary.txt
 """
 import io
@@ -21,20 +22,25 @@ if __name__ == '__main__':
         data = json.loads(path.read_text())
         for r in data['results']:
             where = r.get('device') or r['compute_units']
+            if 'model_mean' not in r:
+                print(f'(skipping {path.name}: no model-only timings, re-run the benchmark)')
+                break
             rows.append({'framework': data['framework'], 'precision': r['precision'], 'where': where,
-                         'mean': r['mean'], 'p50': r['p50'], 'p90': r['p90'], 'std': r['std']})
+                         **{k: r[k] for k in ('model_mean', 'model_min', 'model_p50', 'model_p90', 'model_std', 'mean', 'overhead_mean')}})
 
-    ref = next((r['mean'] for r in rows if (r['framework'], r['where'], r['precision']) == ('pytorch', 'cpu', 'fp32')), None)
-    rows.sort(key=lambda r: r['mean'])
+    ref = next((r['model_mean'] for r in rows if (r['framework'], r['where'], r['precision']) == ('pytorch', 'cpu', 'fp32')), None)
+    rows.sort(key=lambda r: r['model_mean'])
 
     buf = io.StringIO()
     with redirect_stdout(buf):
-        section('Qwen3-0.6B: no-cache = prefill over the prompt; -kv = one decode step  (ms, fastest first)')
+        section('Qwen3-0.6B: no-cache = prefill over the prompt; -kv = one decode step  (model-only ms, fastest first)')
         print_table(
-            ['framework', 'precision', 'device / units', 'mean', 'p50', 'p90', 'std', 'speedup vs torch CPU fp32'],
-            [[r['framework'], r['precision'], r['where'], f"{r['mean']:.2f}", f"{r['p50']:.2f}", f"{r['p90']:.2f}",
-              f"{r['std']:.2f}", f"{ref / r['mean']:.2f}x" if ref else '—'] for r in rows],
-            'lllrrrrr',
+            ['framework', 'precision', 'device / units', 'model mean', 'model min', 'model p50', 'model p90', 'model std',
+             'full mean', 'overhead', 'speedup vs torch CPU fp32 (model)'],
+            [[r['framework'], r['precision'], r['where'],
+              *(f"{r[k]:.2f}" for k in ('model_mean', 'model_min', 'model_p50', 'model_p90', 'model_std', 'mean', 'overhead_mean')),
+              f"{ref / r['model_mean']:.2f}x" if ref else '—'] for r in rows],
+            'lll' + 'r' * 8,
         )
     text = buf.getvalue()
     print(text, end='')

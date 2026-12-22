@@ -45,16 +45,33 @@ than the window, so decode slides from its first step. PyTorch vs Core ML, both 
 - fp32: identical 110-token summary, max logit diff 1.1e-4.
 - fp16: top token agrees at 99.1% of positions. The error doesn't grow with position.
 
-**Speed** (ms per generated token):
+**Speed** (mean ms per generated token). Every call is timed two ways:
+- **model**: the model call alone. That's Core ML `predict()`, which includes Core ML's own input/output copies, or the
+  PyTorch forward pass with the GPU synchronized.
+- **full step**: the whole Python call, including the `Cache` bookkeeping and the torch↔NumPy conversions.
 
-| | ms / token |
-|---|---|
-| No cache, 21-token context: Core ML fp16 (GPU) | 16.9 |
-| No cache, 21-token context: PyTorch fp32 (CPU) | 95.9 |
-| KV decode, any position: Core ML fp32 (GPU) / fp16 (ALL) | 32.6 / 33.0 |
-| KV decode, any position: Core ML fp16 (Neural Engine) | 40.2 |
-| KV decode, any position: PyTorch fp16 (MPS) | 42.5 |
-| **No cache vs KV at an 874–985-token context, Core ML fp16** | **537 vs 38.5** |
+The model column is the inference number. The gap between the two is what this Python harness costs; an app that
+builds the window in place would avoid most of it.
+
+| | model | full step |
+|---|---|---|
+| No cache, 21-token context: Core ML fp16 (GPU) | 16.5 | 17.0 |
+| No cache, 21-token context: Core ML fp32 (ALL) | 18.5 | 18.9 |
+| No cache, 21-token context: PyTorch fp32 (CPU) | 92.5 | 92.7 |
+| KV decode, any position: Core ML fp32 (ALL) | **19.9** | 34.1 |
+| KV decode, any position: Core ML fp16 (ALL) | 25.7 | 31.8 |
+| KV decode, any position: Core ML fp16 (Neural Engine) | 35.6 | 42.5 |
+| KV decode, any position: PyTorch fp16 / fp32 (MPS) | 43.1 / 44.1 | 43.6 / 44.7 |
+| **No cache vs KV at an 874–985-token context, Core ML fp16** | — | **537 vs 38.5** |
+
+- **Most of the decode cost sits inside `predict()`, not in Python.** On the Neural Engine, `predict()` takes 35.6 ms,
+  but the Instruments trace shows the hardware busy for only 17.9 ms. The rest is spent moving the 512-slot K/V cache
+  (2 × 28 MB in fp16) in and out on every step. A stateful KV cache (`ct.StateType`) should remove most of that.
+- **The Python overhead grows with the bytes copied:** about 6 ms per step in fp16 and 14–16 ms in fp32.
+- **Open question: fp16 decode `predict()` is slower than fp32** (25.7 vs 19.9 ms), while fp16 prefill is faster. My
+  guess is the coremltools Python conversion of large fp16 arrays; I haven't checked it yet.
+- **PyTorch on MPS at 21 tokens is unstable from run to run** (e.g. fp16 min 34 ms, median 101 ms), so those rows
+  aren't used for comparisons. Raw times for every call are in `results/*.json`.
 
 ![No cache vs KV decode on the long prompt: time per token and divergence](docs/decode_vs_prefill.png)
 

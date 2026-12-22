@@ -9,6 +9,11 @@ import numpy as np
 import config
 
 STATS = ['mean', 'std', 'min', 'p50', 'p90', 'p99', 'max']
+# Every timed call is measured twice (see infer.Runner.timed_calls):
+#   full  = the whole Python call (cache bookkeeping + NumPy/torch conversions + model)
+#   model = the model call alone (Core ML predict(); PyTorch forward + MPS sync)
+MODEL_STATS = [f'model_{s}' for s in STATS]
+SHOWN = ['mean', 'min', 'p50', 'p90', 'std']   # columns in the printed tables; the csv/json keep all STATS
 
 
 def summarize(times):
@@ -17,6 +22,21 @@ def summarize(times):
         'p50': np.percentile(times, 50), 'p90': np.percentile(times, 90), 'p99': np.percentile(times, 99),
         'max': times.max(),
     }
+
+
+def timing_stats(full, model):
+    '''Record fields for one config: STATS of the full call, model_* STATS of the model call, mean overhead.'''
+    return {**{k: float(v) for k, v in summarize(full).items()},
+            **{f'model_{k}': float(v) for k, v in summarize(model).items()},
+            'overhead_mean': float(full.mean() - model.mean())}
+
+
+def timing_headers():
+    return [*(f'full {s}' for s in SHOWN), *(f'model {s}' for s in SHOWN), 'overhead']
+
+
+def timing_cells(r):
+    return [*(f'{r[s]:.2f}' for s in SHOWN), *(f"{r[f'model_{s}']:.2f}" for s in SHOWN), f"{r['overhead_mean']:.2f}"]
 
 
 def machine_info():
@@ -47,7 +67,8 @@ def section(title):
 
 
 def save(name, records, raw_times, meta, text, fields):
-    """results/<name>.{txt,csv,json}; the json keeps every raw timing for later plots."""
+    """results/<name>.{txt,csv,json}; the json keeps every raw timing (full and model-only) for later plots.
+    raw_times: one (full_ms, model_ms) pair of arrays per record."""
     config.RESULTS_DIR.mkdir(exist_ok=True)
     stem = config.RESULTS_DIR / name
 
@@ -60,7 +81,8 @@ def save(name, records, raw_times, meta, text, fields):
             w.writerow({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()})
 
     with open(stem.with_suffix('.json'), 'w') as f:
-        json.dump({**meta, 'results': [{**r, 'times_ms': t.round(4).tolist()} for r, t in zip(records, raw_times)]},
+        json.dump({**meta, 'results': [{**r, 'times_ms': full.round(4).tolist(), 'model_times_ms': model.round(4).tolist()}
+                                       for r, (full, model) in zip(records, raw_times)]},
                   f, indent=2)
 
     return stem
